@@ -134,7 +134,8 @@ Content-Type: application/json
     "authentication": {
       "login_endpoint": "https://social.example/api/auth/login",
       "registration_endpoint": "https://social.example/api/auth/register",
-      "registration": "open"
+      "registration": "open",
+      "recovery_endpoint": "https://social.example/api/auth/recover"
     },
     "publicKeys": [
       {
@@ -178,6 +179,8 @@ Content-Type: application/json
 Providers **MUST** include a `protocolVersion` matching this specification’s SemVer rules.
 
 `provider.domain` **MUST** be the provider's own canonical authority (§2.2), the same value it signs as (`<authority>`, §4.4.2; `X-OFSCP-Provider`, §8.1): lowercased, with `:port` only if non-default, so a provider served at `social.example:8443` publishes `"domain": "social.example:8443"`. A reader **MUST** check it: after canonicalizing it (§2.2), it **MUST** equal the canonical authority the document was fetched from. A document whose `provider.domain` differs (or is missing) is **invalid**, and the reader **MUST NOT** use it — not its `publicKeys` (§8.1), nor anything else in it.
+
+`provider.authentication.recovery_endpoint` is OPTIONAL: the URL of the provider's `POST /api/auth/recover`, present only when the provider offers self-service account recovery (§4.1.3).
 
 Clients **MAY** cache discovery documents, but providers **SHOULD** set HTTP caching headers (e.g. `Cache-Control`, `ETag`).
 
@@ -293,11 +296,37 @@ The response uses the same shape as registration. On failure providers **MUST** 
 
 #### 4.1.3. Account Recovery
 
-Providers **SHOULD** support recovery for users who supplied a `recoveryEmail`:
+Providers **SHOULD** offer self-service recovery for users who supplied a `recoveryEmail`. A provider that offers it advertises `provider.authentication.recovery_endpoint` (§3.1), the URL of its `POST /api/auth/recover`; one that does not omits the field, and clients **SHOULD** offer self-service recovery only when it is present. A provider **MAY** also issue recovery tokens by other means (for example an operator-issued reset handed over out of band). `recovery_endpoint` advertises only the self-service route.
 
-- `POST /api/auth/recover` `{ "handle" }` sends a time-limited, single-use recovery token to the registered address. Providers **MUST** respond identically whether or not the handle exists (to avoid handle enumeration).
-- `POST /api/auth/recover/confirm` `{ "token", "newPassword" }` sets a new password.
-- On a successful reset, providers **MUST** revoke all of the user's device keys (§4.7); the user re-bootstraps each device. This bounds the blast radius of a compromised password, since the password alone can never sign requests — it can only mint bootstrap tokens.
+**Requesting a token.** `POST /api/auth/recover`:
+
+```json
+{ "handle": "alice" }
+```
+
+For any JSON body whose `handle` is a string, the provider **MUST** answer **`202 Accepted`** with body `{}`, identically whether the handle is syntactically invalid (§2.2.1), unknown, a guest account, disabled, has no `recoveryEmail`, or a token was actually sent, so that the route cannot enumerate accounts. Providers **SHOULD** also keep the response time independent of which case applies (for example by sending the mail asynchronously). A body that is not JSON, or has no string `handle` (`auth-recover-request.json`), is **`400`** `bad_request`. A provider that offers recovery but temporarily cannot send tokens answers a well-formed request **`503`** `service_unavailable`, the same for every handle.
+
+**Recovery tokens.** A recovery token, however it is issued, is opaque, has at least 128 bits of entropy and is single-use. Its lifetime is the provider's choice; a token sent by `/api/auth/recover` **SHOULD NOT** stay valid for more than 1 hour. How it is delivered (a link, a code to type, any prefix) is also the provider's choice. Tokens in links leak easily: as for account invites (§4.1.1), a provider serving a page at a recovery link **SHOULD** send `Referrer-Policy: no-referrer` from it, and providers **SHOULD NOT** log recovery tokens.
+
+**Setting a new password.** `POST /api/auth/recover/confirm` redeems any recovery token, whichever way it was issued:
+
+```json
+{ "token": "…", "newPassword": "…" }
+```
+
+The provider checks in this order and answers the first failure:
+
+1. A body that is not JSON or does not match `auth-recover-confirm-request.json` (a string `token` and a string `newPassword`) → **`400`** `bad_request`.
+2. A `token` that is unknown, expired or already used → **`401`** `unauthorized`. Providers **MUST** give this one answer for all three cases.
+3. A `newPassword` that fails the provider's password rules (§4.1.4) → **`400`** `bad_request`.
+
+A failed request **MUST NOT** consume the token, so the user can retry with a better password. On success the provider consumes the token, stores the new password (§4.1.4) and answers **`204 No Content`**. It returns no bootstrap token: the user then logs in (§4.1.2). On a successful reset, providers **MUST** also:
+
+- revoke all of the user's device keys (§4.7.1); the user re-bootstraps each device. This bounds the blast radius of a compromised password, since the password alone can never sign requests — it can only mint bootstrap tokens;
+- invalidate the user's outstanding bootstrap tokens (§4.2);
+- invalidate every other outstanding recovery token for the account.
+
+**Without recovery.** A provider that does not send recovery tokens itself does not advertise `recovery_endpoint` and answers **`404`** `not_found` to `POST /api/auth/recover`, whatever the body. It answers `404` `not_found` to `POST /api/auth/recover/confirm` only if it issues no recovery tokens at all.
 
 #### 4.1.4. Password Requirements & Hashing
 
@@ -310,7 +339,7 @@ Providers **SHOULD** support recovery for users who supplied a `recoveryEmail`:
 
 #### 4.1.5. Abuse Resistance
 
-Providers **SHOULD** rate-limit `/api/auth/login`, `/api/auth/register`, `/api/auth/recover`, and `/api/auth/device-keys`, returning `429 Too Many Requests` with a `Retry-After` header when exceeded. Providers **SHOULD** apply progressive backoff or temporary lockout after repeated failed logins for a given handle or source address.
+Providers **SHOULD** rate-limit `/api/auth/login`, `/api/auth/register`, `/api/auth/recover`, and `/api/auth/device-keys`, returning `429 Too Many Requests` with a `Retry-After` header when exceeded. Providers **SHOULD** apply progressive backoff or temporary lockout after repeated failed logins for a given handle or source address. A per-handle limit on `/api/auth/recover` is the exception: a `429` there would tell existing accounts from others, so past such a limit the provider **MUST** still answer `202` (§4.1.3) and silently send nothing. A per-source limit **MAY** answer `429` there as elsewhere.
 
 ### 4.2. Bootstrap Tokens
 
@@ -3386,6 +3415,7 @@ Access is evaluated continuously, not only at subscription time; see §7.1 *Losi
 
 ### Provider **SHOULD**
 
+- [ ] Offer account recovery (§4.1.3) and advertise `authentication.recovery_endpoint`: answer every `POST /api/auth/recover` whose `handle` is a string `202` `{}`, whatever the handle, also past a per-handle limit; on `/recover/confirm` check the body (`400`), then the token (one `401` for unknown, expired or used), then the password (`400`), consume no token on failure, answer `204`, and revoke the user's device keys, bootstrap tokens and other recovery tokens; without recovery, answer `404` on `/recover` (and on `/recover/confirm` when issuing no recovery tokens at all)
 - [ ] Include the caller's `membership` in `GET /api/groups/{groupId}` for a signed member, never marking that answer publicly cacheable (§5.5)
 - [ ] Not mark attachments publicly cacheable unless all their messages are public, and stop serving a local upload once no current message version, profile (a user's or group's avatar, or the provider's icon) or reaction (an `image` its author uploaded) it holds references it, nor any image field of its own that it counts (a **MAY**), a conversation pointer's `lastMessage` not counting: remove it within a bounded time, or serve it through short-lived URLs with `expiresAt` (§5.8)
 - [ ] Serve attachments from an origin other than that of the web client the provider serves or configures, or, with no such client, from an origin that serves no client (§5.8)

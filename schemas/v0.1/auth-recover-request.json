@@ -1,0 +1,16 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://example.invalid/ofscp/schemas/v0.1/auth-recover-request.json",
+    "title": "OFSCP Account Recovery Request",
+    "description": "Body of POST /api/auth/recover (§4.1.3). Any JSON body with a string handle gets 202, so the handle is not otherwise constrained and other members are ignored; a body that does not match is 400.",
+    "type": "object",
+    "properties": {
+        "handle": {
+            "type": "string"
+        }
+    },
+    "required": [
+        "handle"
+    ],
+    "additionalProperties": true
+}

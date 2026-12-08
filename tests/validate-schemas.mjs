@@ -219,6 +219,12 @@ async function main() {
     ['tests/auth-registration-request.sample.json', 'schemas/v0.1/auth-registration-request.json'],
     ['tests/auth-login-request.sample.json', 'schemas/v0.1/auth-login-request.json'],
     ['tests/auth-bootstrap-response.sample.json', 'schemas/v0.1/auth-bootstrap-response.json'],
+    ['tests/auth-recover-request.sample.json', 'schemas/v0.1/auth-recover-request.json'],
+    // §4.1.3: any JSON body with a string handle gets 202, an invalid handle and unknown members included.
+    ['tests/auth-recover-request.extra-member.sample.json', 'schemas/v0.1/auth-recover-request.json'],
+    ['tests/auth-recover-confirm-request.sample.json', 'schemas/v0.1/auth-recover-confirm-request.json'],
+    // §4.1.3: the password rules are checked after the token, so the schema must not reject a short one.
+    ['tests/auth-recover-confirm-request.short-password.sample.json', 'schemas/v0.1/auth-recover-confirm-request.json'],
     ['tests/device-key-registration.sample.json', 'schemas/v0.1/device-key-registration.json'],
     ['tests/device-key-response.sample.json', 'schemas/v0.1/device-key-response.json'],
     ['tests/user-keys-response.sample.json', 'schemas/v0.1/user-keys-response.json'],
@@ -320,7 +326,11 @@ async function main() {
     ['tests/dm-settings-update-request.public.invalid.json', 'schemas/v0.1/dm-settings-update-request.json'],
     ['tests/dm-conversation.unknown-consent.invalid.json', 'schemas/v0.1/dm-conversation.json'],
     // §6.8: a Block names the blocked actor.
-    ['tests/block.no-user.invalid.json', 'schemas/v0.1/block.json']
+    ['tests/block.no-user.invalid.json', 'schemas/v0.1/block.json'],
+    // §4.1.3: a recover body without a string handle, or a confirm without both strings, is 400.
+    ['tests/auth-recover-request.no-handle.invalid.json', 'schemas/v0.1/auth-recover-request.json'],
+    ['tests/auth-recover-request.non-string-handle.invalid.json', 'schemas/v0.1/auth-recover-request.json'],
+    ['tests/auth-recover-confirm-request.no-password.invalid.json', 'schemas/v0.1/auth-recover-confirm-request.json']
   ];
 
   for (const [samplePath, schemaPath] of rejectCases) {

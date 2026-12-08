@@ -1,0 +1,21 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://example.invalid/ofscp/schemas/v0.1/auth-recover-confirm-request.json",
+    "title": "OFSCP Account Recovery Confirm Request",
+    "description": "Body of POST /api/auth/recover/confirm (§4.1.3). Only the shape is checked here: an unusable token is 401 and a password failing §4.1.4 is 400, both after this check, so neither field has a length limit.",
+    "type": "object",
+    "properties": {
+        "token": {
+            "type": "string",
+            "description": "A recovery token, however it was issued."
+        },
+        "newPassword": {
+            "type": "string"
+        }
+    },
+    "required": [
+        "token",
+        "newPassword"
+    ],
+    "additionalProperties": false
+}

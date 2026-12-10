@@ -2980,7 +2980,7 @@ The host keeps one `Call` per call (`call.json`):
 * `state` is `ringing` (a direct call no one has answered yet, §9.7) or `active`. A call that ends no longer exists, so the reads below answer for a channel with no call as `{ "state": "inactive" }` (below).
 * `topology` is `mesh` or `sfu` (§9.4). The host chooses it when the call starts, from the topologies it advertises, and it **MUST NOT** change for the life of the call.
 * `video` is `true` when the call was started as a video call. It is a hint for how clients present a ring (§9.7); any participant may still turn a camera on in any call.
-* `limits` are the caps that apply to this call: the topology's caps from §9.1, and for a channel call a lower `maxParticipants` when the channel's `callLimit` (§9.6) is lower.
+* `limits` are the caps that apply to this call: the topology's caps from §9.1, and for a channel call a lower `maxParticipants` when the channel's `callLimit` (§9.6) is lower, which may be as low as `1` when `callLimit` is `1`.
 * `participants` lists everyone in the call, in `joinedAt` order. A `ringing` direct call lists only the caller. The participant fields are defined in §9.5. `role` is `participant` in a channel call, and `caller` or `callee` in a direct call. Call roles carry no powers: who may moderate a channel call is decided by the group's permissions (§9.6).
 
 The `participants` of a channel call, and of a direct call, are visible to whoever may read that call (below). The participants' SDP and ICE candidates are never part of the call object.

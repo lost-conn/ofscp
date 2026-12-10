@@ -151,6 +151,7 @@ async function main() {
     ['tests/push-payload-call.sample.json', 'schemas/v0.1/push-payload.json'],
     ['tests/call.sample.json', 'schemas/v0.1/call.json'],
     ['tests/call-direct.sample.json', 'schemas/v0.1/call.json'],
+    ['tests/call-call-limit-1.sample.json', 'schemas/v0.1/call.json'],
     ['tests/call.sample.json', 'schemas/v0.1/call-snapshot-response.json'],
     ['tests/call-snapshot-inactive.sample.json', 'schemas/v0.1/call-snapshot-response.json'],
     ['tests/call-session.sample.json', 'schemas/v0.1/call-session.json'],

@@ -1,0 +1,42 @@
+{
+  "id": "call_1u2s",
+  "kind": "channel",
+  "groupId": "grp_1",
+  "channelId": "chn_voice",
+  "state": "active",
+  "topology": "mesh",
+  "video": false,
+  "startedBy": "jane@a.com",
+  "startedAt": "2026-12-07T16:02:00Z",
+  "limits": {
+    "maxParticipants": 1,
+    "maxVideoTracks": 4
+  },
+  "participants": [
+    {
+      "session": "cps_19",
+      "user": "jane@a.com",
+      "role": "participant",
+      "joinedAt": "2026-12-07T16:02:00Z",
+      "muted": false,
+      "deafened": false,
+      "camera": true,
+      "screen": false,
+      "serverMuted": false,
+      "serverDeafened": false
+    },
+    {
+      "session": "cps_20",
+      "user": "bob@b.com",
+      "role": "participant",
+      "joinedAt": "2026-12-07T16:02:04Z",
+      "muted": false,
+      "deafened": false,
+      "camera": false,
+      "screen": false,
+      "serverMuted": false,
+      "serverDeafened": false
+    }
+  ],
+  "metadata": []
+}

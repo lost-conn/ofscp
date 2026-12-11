@@ -102,7 +102,7 @@
       "properties": {
         "maxParticipants": {
           "type": "integer",
-          "minimum": 2
+          "minimum": 1
         },
         "maxVideoTracks": {
           "type": "integer",
